@@ -219,31 +219,46 @@ def get_landmark_obs(cx,cy,theta):
     return obs
 
 def ekf_predict(mu,sigma,v,omega,dt):
+    """EKF predict step: propagate pose mean and covariance through motion model."""
     x,y,th=mu
     if abs(omega)<1e-6:
+        # Straight-line motion (arc radius → ∞, use linear approximation)
         mu_b=np.array([x+v*math.cos(th)*dt, y+v*math.sin(th)*dt, th])
+        # A is the Jacobian of the motion model w.r.t. state [x, y, θ]
         A=np.array([[1,0,-v*math.sin(th)*dt],[0,1,v*math.cos(th)*dt],[0,0,1]])
     else:
+        # Circular arc motion: ICC (Instantaneous Centre of Curvature) formulation
         r=v/omega
         mu_b=np.array([x-r*math.sin(th)+r*math.sin(th+omega*dt),
                        y+r*math.cos(th)-r*math.cos(th+omega*dt),
                        (th+omega*dt)%(2*math.pi)])
+        # Jacobian for arc case — partial derivatives of arc equations w.r.t. θ
         A=np.array([[1,0,-r*math.cos(th)+r*math.cos(th+omega*dt)],
                     [0,1,-r*math.sin(th)+r*math.sin(th+omega*dt)],[0,0,1]])
+    # R: process noise covariance — x/y variance from wheel slip, tiny θ variance
+    # (heading error is dominated by position noise, so 0.01 keeps it stable)
     R=np.diag([MOTION_NOISE_STD**2, MOTION_NOISE_STD**2, 0.01])
+    # Propagate covariance: Σ = A Σ Aᵀ + R
     return mu_b, A@sigma@A.T+R
 
 def ekf_update(mu,sigma,obs):
+    """EKF update step: correct pose using range+bearing observations of landmarks."""
     for(lm_idx,zd,zb) in obs:
         lx,ly=LANDMARKS[lm_idx]; x,y,th=mu
+        # Predicted range and bearing from current estimated pose to landmark
         ed=math.hypot(lx-x,ly-y)
-        if ed<1e-6: continue
+        if ed<1e-6: continue   # skip if robot is exactly on the landmark
         eb=math.atan2(ly-y,lx-x)-th
+        # C is the Jacobian of the observation model h(x) w.r.t. [x, y, θ]
+        # Row 0: ∂range/∂state, Row 1: ∂bearing/∂state
         C=np.array([[-(lx-x)/ed,-(ly-y)/ed,0],
                     [(ly-y)/ed**2,-(lx-x)/ed**2,-1]])
+        # Q: measurement noise covariance for [range, bearing]
         Q=np.diag([SENSOR_NOISE_STD**2,BEARING_NOISE_STD**2])
+        # Kalman gain: how much to trust the observation vs the prediction
         K=sigma@C.T@np.linalg.inv(C@sigma@C.T+Q)
         inn=np.array([zd-ed,zb-eb])
+        # Wrap bearing innovation to [-π, π] to prevent sign-flip discontinuities
         inn[1]=(inn[1]+math.pi)%(2*math.pi)-math.pi
         mu=mu+K@inn; sigma=(np.eye(3)-K@C)@sigma
     return mu,sigma
