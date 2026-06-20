@@ -151,7 +151,7 @@ def run_simulation(steps=2000, dt=1/60,
         landmarks = ALL_LANDMARKS
     rng = random.Random(seed)
 
-    rx, ry, rth = 500.0, 400.0, 0.0
+    rx, ry, rth = 820.0, 600.0, 0.0
     mu    = np.array([rx, ry, rth])
     sigma = np.eye(3) * 100.0
 
@@ -375,7 +375,7 @@ def _exp4_ekf_update(mu, sigma, obs, sstd=5.0, bstd=0.05):
 
 def _exp4_run(lm_range=220, mstd=2.0, sstd=5.0, bstd=0.05, steps=2000, seed=42, init_std=200.0):
     rng = random.Random(seed)
-    rx, ry, rth = 500.0, 400.0, 0.0
+    rx, ry, rth = 820.0, 600.0, 0.0
     mu = np.array([rx, ry, rth])
     sigma = np.eye(3) * init_std
     initial_det = np.linalg.det(sigma)
@@ -518,7 +518,7 @@ def experiment_5():
            label='Mean localization error')
     ax.set_xticks(range(len(motion_levels)))
     ax.set_xticklabels([str(m) for m in motion_levels])
-    ax.set_xlabel('Motion Noise Std (σ_motion, pixels/step)', fontsize=11)
+    ax.set_xlabel('Motion Noise Std (σ_motion, pixels)', fontsize=11)
     ax.set_ylabel('Mean Localization Error (pixels)', fontsize=11)
     ax.set_title('Error vs Motion Noise Level', fontsize=12)
     ax.legend(fontsize=10); ax.grid(True, axis='y', alpha=0.35)

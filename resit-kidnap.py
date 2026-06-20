@@ -124,7 +124,7 @@ def run(kidnap_pos, lm_range=220, seed=42,
         steps_before=800, steps_after=1400):
 
     rng=random.Random(seed)
-    rx,ry,rth=500.0,400.0,0.0
+    rx,ry,rth=820.0,600.0,0.0
     mu=np.array([rx,ry,rth]); sigma=np.eye(3)*100.0
     wp=0
 
