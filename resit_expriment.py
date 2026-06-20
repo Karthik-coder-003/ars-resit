@@ -301,7 +301,7 @@ def experiment_2():
 # ════════════════════════════════════════════════════════════════════════════
 def experiment_3():
     print("Running Experiment 3: Number of Landmarks vs Localization Error...")
-    counts = [1, 2, 3, 4, 5, 6, 7, 8]
+    counts = [1, 2, 3, 4, 5, 6]   # capped at len(ALL_LANDMARKS)
     mean_errors, std_errors = [], []
 
     for n in counts:
@@ -492,10 +492,68 @@ def experiment_4():
     print("  Saved: results/exp4_init_uncertainty.png\n")
 
 
+# ════════════════════════════════════════════════════════════════════════════
+# EXPERIMENT 5 — Effect of Motion Noise on Localization Error
+# ════════════════════════════════════════════════════════════════════════════
+def experiment_5():
+    print("Running Experiment 5: Motion Noise vs Localization Error...")
+    motion_levels = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
+    mean_errors, std_errors = [], []
+
+    for mstd in motion_levels:
+        seed_errors = []
+        for seed in [42, 99, 137]:
+            _, _, errors = run_simulation(motion_std=mstd, seed=seed)
+            seed_errors.append(np.mean(errors))
+        mean_errors.append(np.mean(seed_errors))
+        std_errors.append(np.std(seed_errors))
+        print(f"  σ_motion={mstd:5.1f}  → mean error={mean_errors[-1]:.2f} px")
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+
+    # Left: error bar chart
+    ax = axes[0]
+    ax.bar(range(len(motion_levels)), mean_errors, yerr=std_errors,
+           color='coral', edgecolor='black', capsize=5, alpha=0.85,
+           label='Mean localization error')
+    ax.set_xticks(range(len(motion_levels)))
+    ax.set_xticklabels([str(m) for m in motion_levels])
+    ax.set_xlabel('Motion Noise Std (σ_motion, pixels/step)', fontsize=11)
+    ax.set_ylabel('Mean Localization Error (pixels)', fontsize=11)
+    ax.set_title('Error vs Motion Noise Level', fontsize=12)
+    ax.legend(fontsize=10); ax.grid(True, axis='y', alpha=0.35)
+
+    # Right: time-series for low / baseline / high
+    ax2 = axes[1]
+    highlight = [(0.5, 'mediumseagreen', 'low noise σ=0.5'),
+                 (2.0, 'steelblue',      'baseline σ=2.0'),
+                 (16.0, 'tomato',        'high noise σ=16.0')]
+    for mstd, color, label in highlight:
+        _, _, errors = run_simulation(motion_std=mstd, seed=42)
+        time_ax = np.arange(len(errors)) / 60.0
+        ax2.plot(time_ax, errors, color=color, linewidth=1.4, label=label)
+    ax2.set_xlabel('Simulation Time (seconds)', fontsize=11)
+    ax2.set_ylabel('Localization Error (pixels)', fontsize=11)
+    ax2.set_title('Error over Time at Selected Noise Levels', fontsize=12)
+    ax2.legend(fontsize=10); ax2.grid(True, alpha=0.35)
+
+    plt.suptitle('Experiment 5 — Effect of Motion Noise on EKF Localization',
+                 fontsize=13, fontweight='bold')
+    plt.tight_layout()
+    plt.savefig('results/exp5_motion_noise.png', dpi=150, bbox_inches='tight')
+    plt.close()
+    print(f"  Lowest noise  σ=0.5  → {mean_errors[0]:.2f} px")
+    print(f"  Baseline      σ=2.0  → {mean_errors[2]:.2f} px")
+    print(f"  Highest noise σ=16.0 → {mean_errors[-1]:.2f} px")
+    print("  Saved: results/exp5_motion_noise.png\n")
+    return motion_levels, mean_errors
+
+
 if __name__ == "__main__":
     experiment_1()
     experiment_2()
     experiment_3()
     experiment_4()
+    experiment_5()
     print_summary()
     print("\nAll experiments complete. Plots saved to results/")
