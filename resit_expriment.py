@@ -1,7 +1,7 @@
 """
 experiments.py
-Automated headless experiments for EKF Localization — ARS Resit Assignment
-Runs three experiments and saves plots to results/
+Automated headless experiments for EKF Localization
+Runs All three experiments and saves plots to results/ folder
 """
 
 import math, random
