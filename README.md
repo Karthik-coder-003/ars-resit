@@ -1,4 +1,4 @@
-# ARS Resit — EKF Localisation in a Warehouse Simulation
+# ARS(RE) — EKF Localisation in a Warehouse Simulation
 
 Extended Kalman Filter (EKF) robot localisation implemented in Python with Pygame.  
 Includes an interactive simulation and a headless experiment runner.
